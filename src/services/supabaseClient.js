@@ -1,0 +1,18 @@
+require('dotenv').config()
+const { createClient } = require('@supabase/supabase-js')
+
+const supabaseUrl = process.env.SUPABASE_URL
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+console.log('[SUPABASE] Cargando configuración...')
+
+if (!supabaseUrl) console.error('[SUPABASE] ❌ Falta SUPABASE_URL')
+if (!supabaseServiceKey) console.error('[SUPABASE] ❌ Falta SUPABASE_SERVICE_ROLE_KEY')
+
+const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+  auth: { persistSession: false, autoRefreshToken: false }
+})
+
+console.log('[SUPABASE] Cliente inicializado correctamente.')
+
+module.exports = { supabase }
