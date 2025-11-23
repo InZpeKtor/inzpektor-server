@@ -106,6 +106,7 @@ router.get(
 // --------------------
 // PATCH /kyc/:wallet/complete
 // Marca el KYC como completado con todos los checks en true
+// Y crea el registro en user_verifications con 100 puntos
 // --------------------
 router.patch(
   '/:wallet/complete',
@@ -198,12 +199,55 @@ router.patch(
         kyc_id_gov: result.kyc_id_gov,
         created_at: result.created_at
       })
+
+      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      // Crear registro en user_verifications con 100 puntos
+      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      console.log('🎯 Creando registro en user_verifications...')
+      
+      const { data: userVerification, error: verificationError } = await supabase
+        .from('user_verifications')
+        .upsert({
+          wallet_address: wallet,
+          email: null,
+          total_points: 100,
+          kyc_verified: true,
+          email_verified: false,
+          facebook_verified: false,
+          government_id_verified: false,
+          biometrics_verified: false,
+          phone_verified: false,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'wallet_address',
+          ignoreDuplicates: false
+        })
+        .select()
+        .single()
+
+      if (verificationError) {
+        console.warn('⚠️  Error al crear user_verification:', verificationError.message)
+        // No falla el proceso, solo advertencia
+      } else {
+        console.log('✅ user_verifications creado/actualizado:', {
+          wallet_address: userVerification.wallet_address,
+          kyc_verified: userVerification.kyc_verified,
+          total_points: userVerification.total_points,
+          email_verified: userVerification.email_verified,
+          facebook_verified: userVerification.facebook_verified,
+          government_id_verified: userVerification.government_id_verified,
+          biometrics_verified: userVerification.biometrics_verified,
+          phone_verified: userVerification.phone_verified
+        })
+      }
+
       console.log('✅ [KYC COMPLETE] Proceso completado con éxito')
       console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n')
 
       return res.json({
         message: 'KYC completado exitosamente',
-        kyc: result
+        kyc: result,
+        user_verification: userVerification || null
       })
 
     } catch (err) {
